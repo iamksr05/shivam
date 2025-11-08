@@ -2,146 +2,199 @@ console.log("🔥 Script loaded");
 import bot from "./assets/bot.svg";
 import user from "./assets/user.svg";
 
-const form = document.querySelector("form");
+const form = document.querySelector(".chat-form");
 const chatContainer = document.querySelector("#chat_container");
+const promptInput = document.getElementById("prompt");
+const sendButton = document.getElementById("sendButton");
+// sendIcon is now an SVG element, accessed via sendButton
+const themeToggle = document.getElementById("themeToggle");
+const clearChatBtn = document.getElementById("clearChat");
 
-let loadInterval;
-let lastRequestTime = 0; // Track the time of the last request
+let lastRequestTime = 0;
 
-// Function to create the typing loader animation
-function loader(element) {
-  element.textContent = "";
+// ========================================
+// Theme Management
+// ========================================
 
-  loadInterval = setInterval(() => {
-    // Update the text content of the loading indicator
-    element.textContent += ".";
-
-    // If the loading indicator has reached three dots, reset it
-    if (element.textContent === "....") {
-      element.textContent = "";
-    }
-  }, 300);
+function initTheme() {
+  const savedTheme = localStorage.getItem("theme") || "light";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  updateThemeIcon(savedTheme);
 }
 
-// Function to simulate typing animation for bot responses
-function typeText(element, text) {
-  element.innerHTML = ""; // Clear the content before typing
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute("data-theme");
+  const newTheme = currentTheme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", newTheme);
+  localStorage.setItem("theme", newTheme);
+  updateThemeIcon(newTheme);
+}
 
-  // Create a temporary element to parse HTML content
+function updateThemeIcon(theme) {
+  if (themeToggle) {
+    themeToggle.innerHTML = theme === "dark" ? "<span>☀️</span>" : "<span>🌙</span>";
+  }
+}
+
+if (themeToggle) {
+  themeToggle.addEventListener("click", toggleTheme);
+}
+
+// ========================================
+// Auto-resize Textarea
+// ========================================
+
+function autoResizeTextarea() {
+  if (promptInput) {
+    promptInput.style.height = "auto";
+    promptInput.style.height = Math.min(promptInput.scrollHeight, 120) + "px";
+  }
+}
+
+if (promptInput) {
+  promptInput.addEventListener("input", autoResizeTextarea);
+  promptInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (form) {
+        const event = new Event("submit", { bubbles: true, cancelable: true });
+        form.dispatchEvent(event);
+      }
+    }
+  });
+}
+
+// ========================================
+// Loading Animation
+// ========================================
+
+function loader(element) {
+  element.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+}
+
+// ========================================
+// Typing Animation
+// ========================================
+
+function typeText(element, text) {
+  element.innerHTML = "";
   const tempElement = document.createElement("div");
   tempElement.innerHTML = text;
 
-  // Iterate through child nodes and append them to the message element with typing animation
   for (let i = 0; i < tempElement.childNodes.length; i++) {
     const node = tempElement.childNodes[i];
     if (node.nodeType === Node.ELEMENT_NODE) {
-      // If it's an element node, append a clone of it with typing animation
       const clonedNode = node.cloneNode(true);
       clonedNode.style.display = "none";
       element.appendChild(clonedNode);
 
-      // Apply typing animation effect
       setTimeout(() => {
-        clonedNode.style.display = "inline";
-      }, i * 20); // Adjust the typing speed (20 milliseconds per character)
+        clonedNode.style.display = "";
+      }, i * 20);
     } else if (node.nodeType === Node.TEXT_NODE) {
-      // If it's a text node, create a span element for each character to preserve spaces and apply typing animation
       for (let j = 0; j < node.nodeValue.length; j++) {
         const span = document.createElement("span");
         span.textContent = node.nodeValue[j];
         span.style.display = "none";
         element.appendChild(span);
 
-        // Apply typing animation effect
         setTimeout(() => {
           span.style.display = "inline";
-        }, (i * node.nodeValue.length + j) * 20); // Adjust the typing speed (20 milliseconds per character)
+        }, (i * node.nodeValue.length + j) * 20);
       }
     }
   }
 }
 
-// Generate unique ID for each message
+// ========================================
+// Generate Unique ID
+// ========================================
+
 function generateUniqueId() {
   const timestamp = Date.now();
   const randomNumber = Math.random();
   const hexadecimalString = randomNumber.toString(16);
-
   return `id-${timestamp}-${hexadecimalString}`;
 }
 
-// Function to create the chat stripe (bubble) for each message
+// ========================================
+// Chat Stripe Creation
+// ========================================
+
 function chatStripe(isAi, value, uniqueId) {
   return `
     <div class="wrapper ${isAi ? "ai" : "user"}">
-        <div class="chat">
-            <div class="profile">
-                <img src="${isAi ? bot : user}" alt="${
-    isAi ? "bot" : "user"
-  }" />
-            </div>
-            <div class="message" id="${uniqueId}">${value}</div>
+      <div class="chat">
+        <div class="profile">
+          <img src="${isAi ? bot : user}" alt="${isAi ? "bot" : "user"}" />
         </div>
+        <div class="message" id="${uniqueId}">${value}</div>
+      </div>
     </div>
-    `;
+  `;
 }
 
-// Handle form submission and chat functionality
+// ========================================
+// Scroll to Bottom
+// ========================================
+
+function scrollToBottom() {
+  chatContainer.scrollTo({
+    top: chatContainer.scrollHeight,
+    behavior: "smooth"
+  });
+}
+
+// ========================================
+// Handle Form Submission
+// ========================================
+
 const handleSubmit = async (e) => {
   e.preventDefault();
 
-  const data = new FormData(form);
-  const prompt = data.get("prompt").trim(); // Trim any leading or trailing whitespace
+  const prompt = promptInput.value.trim();
 
-  // Check if the message is empty, if so, do not submit
   if (!prompt) {
-    alert("Please enter a message.");
     return;
   }
 
   const currentTime = Date.now();
 
-  // Check if enough time has passed since the last request (2 seconds in this case)
   if (currentTime - lastRequestTime < 2000) {
     alert("Please wait a moment before sending another request.");
     return;
   }
 
-  // Update the last request time
   lastRequestTime = currentTime;
 
-  // User's chat stripe
-  chatContainer.innerHTML += chatStripe(false, prompt);
+  // Add user message
+  chatContainer.innerHTML += chatStripe(false, prompt, generateUniqueId());
 
-  // Clear the textarea input
-  form.reset();
+  // Clear input and reset height
+  promptInput.value = "";
+  promptInput.style.height = "auto";
 
-  // Animate the send icon
-  sendIcon.classList.add("animate-send");
+  // Animate send button
+  if (sendButton) {
+    sendButton.classList.add("animate-send");
+    sendButton.addEventListener(
+      "animationend",
+      () => {
+        sendButton.classList.remove("animate-send");
+      },
+      { once: true }
+    );
+  }
 
-  // Animate the send icon
-  sendIcon.classList.add("animate-send");
+  // Scroll to bottom
+  scrollToBottom();
 
-  // Remove the animation class after it ends so it can trigger again next time
-  sendIcon.addEventListener(
-    "animationend",
-    () => {
-      sendIcon.classList.remove("animate-send");
-    },
-    { once: true }
-  );
-
-  // Bot's chat stripe
+  // Add bot message placeholder
   const uniqueId = generateUniqueId();
   chatContainer.innerHTML += chatStripe(true, " ", uniqueId);
+  scrollToBottom();
 
-  // Scroll to the bottom
-  chatContainer.scrollTop = chatContainer.scrollHeight;
-
-  // Specific message div for the bot response
   const messageDiv = document.getElementById(uniqueId);
-
-  // Show loading indicator while waiting for response.
   loader(messageDiv);
 
   // Backend server URLs
@@ -149,7 +202,6 @@ const handleSubmit = async (e) => {
   const dev = "http://localhost:5000";
 
   try {
-    // Send the user's message to the backend for processing
     const response = await fetch(live, {
       method: "POST",
       headers: {
@@ -160,21 +212,16 @@ const handleSubmit = async (e) => {
       }),
     });
 
-    // Clear the loading indicator
-    clearInterval(loadInterval);
     messageDiv.innerHTML = "";
 
     if (response.ok) {
-      // Parse the bot's response
       const responseData = await response.json();
-      const parsedData = responseData.bot.trim(); // Trim any trailing spaces/'\n'
-
-      // Display the bot's response with typing animation
+      const parsedData = responseData.bot.trim();
       typeText(messageDiv, parsedData);
+      scrollToBottom();
     } else {
       const errorText = await response.text();
 
-      // If there's an error, display a message
       if (errorText.includes("quota")) {
         messageDiv.innerHTML =
           "Sorry for the inconvenience! The AI is temporarily unavailable. We are working to get things back up and running. Please try again shortly!";
@@ -184,35 +231,77 @@ const handleSubmit = async (e) => {
       }
     }
   } catch (error) {
-    // Handle errors such as network issues
-    clearInterval(loadInterval);
     messageDiv.innerHTML = "Disconnected to Database";
     console.error(error);
   }
 };
 
-// Event listeners to handle form submission and input behavior
-document.addEventListener("DOMContentLoaded", function () {
-  const promptInput = document.getElementById("prompt");
-  const sendIcon = document.getElementById("sendIcon");
+// ========================================
+// Clear Chat
+// ========================================
 
-  // Add initial AI greeting message
+function clearChat() {
+  if (confirm("Are you sure you want to clear the chat history?")) {
+    chatContainer.innerHTML = "";
+    const initialMessage = "Hey! 👋 I'm your study companion, designed to help you with your academics! 📚 I keep things short, clear, and engaging. What subject or topic would you like to study today?";
+    chatContainer.innerHTML = chatStripe(true, initialMessage, generateUniqueId());
+    scrollToBottom();
+  }
+}
+
+if (clearChatBtn) {
+  clearChatBtn.addEventListener("click", clearChat);
+}
+
+// ========================================
+// Quick Action Buttons
+// ========================================
+
+function initQuickActions() {
+  const quickActionBtns = document.querySelectorAll(".quick-action-btn");
+  
+  quickActionBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const prompt = btn.getAttribute("data-prompt");
+      if (prompt && promptInput) {
+        promptInput.value = prompt;
+        promptInput.focus();
+        autoResizeTextarea();
+      }
+    });
+  });
+}
+
+// ========================================
+// Initialize App
+// ========================================
+
+document.addEventListener("DOMContentLoaded", function () {
+  // Initialize theme
+  initTheme();
+
+  // Initialize quick actions
+  initQuickActions();
+
+  // Add initial greeting
   const initialMessage = "Hey! 👋 I'm your study companion, designed to help you with your academics! 📚 I keep things short, clear, and engaging. What subject or topic would you like to study today?";
   chatContainer.innerHTML = chatStripe(true, initialMessage, generateUniqueId());
 
-  document.getElementById("prompt").focus();
+  // Focus on input
+  if (promptInput) {
+    promptInput.focus();
+  }
 
-  form.addEventListener("submit", handleSubmit);
-  form.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit(e);
-    }
-  });
+  // Add form event listener
+  if (form) {
+    form.addEventListener("submit", handleSubmit);
+  }
+
+  // Service Worker Registration
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker
+      .register("/service-worker.js")
+      .then(() => console.log("Service Worker Registered"))
+      .catch((error) => console.log("Service Worker registration failed:", error));
+  }
 });
-
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/service-worker.js")
-    .then(() => console.log("Service Worker Registered"));
-}

@@ -11,48 +11,113 @@
     />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#6366f1" />
 
     <!-- Favicon & Manifest -->
     <link rel="manifest" href="/client/manifest.json" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#6366f1" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Styles -->
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <div id="app">
-      <header id="header">
-        <div class="header-left">
-          <h1 class="app-title">AI Study Companion</h1>
-          <div class="taglines">
-            <p class="tagline">📚 Your academic assistant for homework & exams</p>
-            <p class="tagline">💡 Study-focused answers optimized for learning</p>
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <div class="logo-icon">📚</div>
+            <div class="logo-text">
+              <h2>Study AI</h2>
+              <p>Academic Assistant</p>
+            </div>
           </div>
         </div>
-        <div class="header-right">
-          <div class="status-indicator">
-            <span class="status-dot"></span>
-            <span class="status-text">AI Connected</span>
+        <nav class="sidebar-nav">
+          <div class="nav-item active">
+            <span class="nav-icon">💬</span>
+            <span class="nav-text">Chat</span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-icon">📖</span>
+            <span class="nav-text">Subjects</span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-icon">📝</span>
+            <span class="nav-text">Notes</span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-text">Settings</span>
+          </div>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="status-badge">
+            <span class="status-pulse"></span>
+            <span>AI Online</span>
           </div>
         </div>
-      </header>
+      </aside>
 
-      <div id="chat_container"></div>
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <!-- Top Bar -->
+        <div class="top-bar">
+          <div class="top-bar-left">
+            <h1 class="page-title">Study Chat</h1>
+            <p class="page-subtitle">Ask me anything about your studies</p>
+          </div>
+          <div class="top-bar-right">
+            <button class="icon-button" id="themeToggle" aria-label="Toggle theme">
+              <span>🌙</span>
+            </button>
+            <button class="icon-button" id="clearChat" aria-label="Clear chat">
+              <span>🗑️</span>
+            </button>
+          </div>
+        </div>
 
-      <form>
-        <textarea
-          id="prompt"
-          name="prompt"
-          rows="1"
-          cols="1"
-          placeholder="Ask a study question...📚"
-        ></textarea>
-        <button type="submit" id="sendButton">
-          <!-- STATIC IMAGE, does NOT change -->
-          <img id="sendIcon" src="./assets/send.svg" alt="send" />
-        </button>
-      </form>
+        <!-- Chat Container -->
+        <div id="chat_container" class="chat-container">
+          <!-- Chat messages will be inserted here -->
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+          <form class="chat-form">
+            <div class="input-wrapper">
+              <button type="button" class="attach-button" aria-label="Attach file">
+                <span>📎</span>
+              </button>
+              <textarea
+                id="prompt"
+                name="prompt"
+                rows="1"
+                placeholder="Type your study question here... (e.g., Explain quantum physics, Help with calculus, etc.)"
+                autocomplete="off"
+                spellcheck="true"
+              ></textarea>
+              <button type="submit" id="sendButton" class="send-button" aria-label="Send message">
+                <svg id="sendIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+            <div class="quick-actions">
+              <button type="button" class="quick-action-btn" data-prompt="Explain this concept:">💡 Explain Concept</button>
+              <button type="button" class="quick-action-btn" data-prompt="Help me solve:">✏️ Solve Problem</button>
+              <button type="button" class="quick-action-btn" data-prompt="Create study notes for:">📝 Study Notes</button>
+              <button type="button" class="quick-action-btn" data-prompt="Quiz me on:">🎯 Quiz Me</button>
+            </div>
+          </form>
+        </div>
+      </main>
     </div>
 
     <!-- Optional: Service Worker -->
@@ -74,7 +139,7 @@
       }
     </script>
 
-    <!-- JavaScript file (no changes needed) -->
+    <!-- JavaScript file -->
     <script type="module" src="script.js"></script>
   </body>
 </html>
